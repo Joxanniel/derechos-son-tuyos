@@ -399,6 +399,10 @@ st.html("""
   .block-container .stButton button[kind="primary"]:hover {background:#174f48;}
   .serie {box-shadow:0 5px 0 #eeb79a;}
   @media(max-width:600px){.block-container {border:0;}.block-container:before{height:5px;}}
+  .st-key-mapa_interactivo button::after,.sello-logro {display:inline-grid;place-items:center;background:#703898;color:white;border:2px solid white;border-radius:50%;font:900 23px/1 sans-serif;width:32px;height:32px;box-shadow:0 1px 3px #39214355;}
+  .st-key-mapa_interactivo button::after {position:absolute;right:-6px;top:-19px;pointer-events:none;}
+  .logro-barrio {display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-radius:14px;border:2px solid #8756a3;background:#f4eafa;color:#45235d;font-weight:700;}
+  .logro-barrio .sello-logro {flex:none;width:42px;height:42px;font-size:30px;}
   .serie, .ilustracion {display:block;width:100%;height:auto;border-radius:16px;}
   .serie {margin-bottom:.4rem;}
   .intro {font-size:1.12rem;max-width:43rem;line-height:1.65;}
@@ -429,7 +433,7 @@ st.html("""
   }
   a:focus-visible,button:focus-visible {outline:3px solid #b93e31!important;outline-offset:3px;}
   div.stButton button, a[data-testid="stBaseLinkButton-secondary"] {min-height:44px;}
-""" + estilos_mapa + "</style>")
+""" + estilos_mapa + "".join(f".st-key-parada_{k} button::after {{content:'✓';}}" for k in st.session_state.completados if k in POR_ID) + "</style>")
 
 
 def vista_inicio() -> None:
@@ -453,11 +457,11 @@ def vista_mapa() -> None:
                "una oficina pública, un centro comunal, un tribunal, un empleo y hogares.", "ilustracion")
         for i, (t, (lugar, _, _, _)) in enumerate(zip(TEMAS, MAPA), 1):
             marca = " ✓" if t["id"] in completados else ""
-            st.button(f"{i} · {lugar}{marca}", key=f"parada_{t['id']}",
+            st.button(f"{i} · {lugar}", key=f"parada_{t['id']}",
                       help=t["nombre"] + (" · Actividad completada" if marca else ""),
                       on_click=navegar, args=("derecho", t["id"]))
     if completados:
-        st.caption("✓ Actividad completada")
+        st.markdown("**✓ Las paradas con el sello violeta ya están completadas.**")
     if len(completados) == TOTAL:
         st.success("¡Completaste las siete actividades! Ya puedes abrir el reto de la cancha.")
     st.button("Abrir el reto de la cancha →" if len(completados) == TOTAL else "Ver mi progreso →", type="primary", on_click=navegar, args=("final",))
@@ -541,7 +545,7 @@ def vista_derecho(tema_id: str) -> None:
         elif registrada == seleccion:
             escena_del_barrio(i, "revisar", "Inténtalo otra vez. " + t["pista"])
     if tema_id in st.session_state.completados:
-        st.caption("✓ Actividad completada. Puedes volver a intentarla.")
+        st.html(f'<div class="logro-barrio" role="status"><span class="sello-logro" aria-hidden="true">✓</span><div>¡Parada completada! {escape(MAPA[i][0])}<br>Ya llevas {len(st.session_state.completados)} de {TOTAL}.</div></div>')
     st.subheader("Tres ideas para recordar")
     for idea in t["ideas"]:
         st.markdown(f"- {idea}")
@@ -614,8 +618,10 @@ def vista_final() -> None:
     else:
         st.info(f"Llevas {n} de {TOTAL} actividades. Resuelve las paradas pendientes para abrir el reto de la cancha.")
     for n, t in enumerate(TEMAS, start=1):
-        marca = "✅" if t["id"] in st.session_state.completados else "○"
-        st.write(f"{marca} {n}. **{t['nombre']}**")
+        if t["id"] in st.session_state.completados:
+            st.html(f'<div class="logro-barrio"><span class="sello-logro" aria-hidden="true">✓</span><div>{n}. {escape(t["nombre"])} · Completada</div></div>')
+        else:
+            st.write(f"○ {n}. {t['nombre']} · Pendiente")
     st.subheader("Para continuar aprendiendo")
     st.write("Los siete videos y las guías se encuentran en la página original. Compartir información confiable también ayuda a defender derechos.")
     url = urlsplit(st.context.url or "")

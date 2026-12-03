@@ -371,6 +371,15 @@ st.html("""
   .escena-barrio h3 {margin:.35rem 0;padding:0;}
   .escena-barrio p {margin:0;line-height:1.5;}
   @media(max-width:600px){.escena-barrio{grid-template-columns:1fr;}.escena-barrio img{max-height:190px;object-fit:contain;background:#e9ead8;}}
+  .escena-barrio {background:#fffaf0;border:1px solid #9fae91;box-shadow:0 4px 0 #e2e4d4;}
+  .escena-barrio small {display:inline-block;padding:.23rem .65rem;border-radius:1rem;background:#dce9d7;color:#274d41;}
+  .escena-barrio.revisar small {background:#ffe0a5;color:#613e18;}
+  .escena-barrio.resuelta small {background:#bde7cf;color:#194c39;}
+  .escena-barrio h3 {font-size:1.6rem;letter-spacing:-.025em;}
+  [data-testid="stRadio"] [role="radiogroup"] {gap:.5rem;}
+  [data-testid="stRadio"] [role="radiogroup"] label {padding:.65rem .85rem;border:1px solid #c6cbbd;border-radius:.8rem;background:#fffdf7;min-height:44px;}
+  [data-testid="stRadio"] label:has(input:checked) {border-color:#316653;background:#e7f2e6;box-shadow:inset 3px 0 #316653;}
+  [data-testid="stRadio"] label:focus-within {outline:2px solid #316653;outline-offset:2px;}
   .serie, .ilustracion {display:block;width:100%;height:auto;border-radius:16px;}
   .serie {margin-bottom:.4rem;}
   .intro {font-size:1.12rem;max-width:43rem;line-height:1.65;}
@@ -476,7 +485,7 @@ def escena_del_barrio(i: int, estado: str, texto: str) -> None:
     etiqueta = {"inicio":"Estás aquí", "revisar":"Hay una barrera", "resuelta":"La comunidad avanza"}[estado]
     detalle = {"inicio":"Vista del lugar en el mapa", "revisar":"Una valla bloquea el paso", "resuelta":"Vecinos reunidos bajo banderines"}[estado]
     arte = ilustracion_parada(i, estado)
-    st.html(f'<section class="escena-barrio"><img src="data:image/webp;base64,{arte}" alt="{detalle}: {lugar}">'
+    st.html(f'<section class="escena-barrio {estado}"><img src="data:image/webp;base64,{arte}" alt="{detalle}: {lugar}">'
             f'<div><small>{etiqueta} · Parada {i+1}</small><h3>{escape(lugar)}</h3><p>{escape(texto)}</p></div></section>')
 
 

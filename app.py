@@ -400,8 +400,8 @@ st.html("""
 def vista_inicio() -> None:
     imagen("serie-original.jpg", "Derechos. Son tuyos. Defiéndelos.", "serie")
     st.title("Tus derechos en la comunidad")
-    st.html('<p class="intro">Recorre siete lugares de una comunidad de Puerto Rico. En cada parada '
-            'descubrirás un derecho y podrás aplicarlo a una situación cotidiana.</p>')
+    st.write("Vas a una entrevista para tu primer empleo y te dicen que ese trabajo es «solo para hombres». ¿Qué harías?")
+    st.write("Explora siete casos como este. Cuando resuelvas los siete, se abre el reto de la cancha.")
     st.button("Comenzar recorrido →", type="primary", on_click=navegar, args=("mapa",))
     st.button("Cómo funciona", on_click=navegar, args=("ayuda",))
     st.caption("Puedes empezar por cualquier lugar y explorar a tu ritmo.")
@@ -424,8 +424,8 @@ def vista_mapa() -> None:
     if completados:
         st.caption("✓ Actividad completada")
     if len(completados) == TOTAL:
-        st.success("¡Completaste las siete actividades!")
-    st.button("Ver mi progreso →", type="primary", on_click=navegar, args=("final",))
+        st.success("¡Completaste las siete actividades! Ya puedes abrir el reto de la cancha.")
+    st.button("Abrir el reto de la cancha →" if len(completados) == TOTAL else "Ver mi progreso →", type="primary", on_click=navegar, args=("final",))
     c1, c2 = st.columns(2)
     with c1:
         st.button("← Inicio", on_click=navegar, args=("inicio",))
@@ -514,9 +514,32 @@ def vista_final() -> None:
     progreso()
     n = len(st.session_state.completados)
     if n == TOTAL:
-        st.success("¡Recorrido completado! Conociste los siete temas de la serie.")
+        st.subheader("Reto final · La cancha del barrio")
+        st.write("El municipio anuncia que va a cerrar la cancha donde juegas con tus panas. Nadie ha explicado por qué. ¿Cómo averiguarías qué pasó y harías que escuchen al barrio?")
+        if st.session_state.get("cancha_resuelta"):
+            st.success("¡Resolviste el reto! Pedir los documentos te ayuda a entender la decisión. Reunirte con tus vecinos les permite llevar una propuesta al municipio.")
+        else:
+            with st.form("reto_cancha"):
+                derechos = st.multiselect("Escoge los dos derechos que usarías para investigar y participar.",
+                                          [t["nombre"] for t in TEMAS], max_selections=2)
+                acciones = ["Compartir el anuncio como si ya supieras la razón del cierre.",
+                            "Pedir los documentos del cierre y convocar una reunión para preparar una propuesta.",
+                            "Esperar a que el municipio publique su decisión final."]
+                accion = st.radio("¿Cuál sería tu primer plan?", acciones, index=None)
+                enviar = st.form_submit_button("Comprobar mi plan")
+            if enviar:
+                esperados = {POR_ID[k]["nombre"] for k in ("informacion", "participacion")}
+                if len(derechos) < 2 or accion is None:
+                    st.warning("Escoge dos derechos y un plan para probar tu respuesta.")
+                elif set(derechos) != esperados:
+                    st.info("Pista: uno te permite pedir documentos públicos. El otro te permite participar en decisiones del barrio. Puedes intentarlo otra vez.")
+                elif accion != acciones[1]:
+                    st.info("Ya identificaste los derechos. Busca un plan que te ayude a verificar la razón del cierre y a presentar una propuesta.")
+                else:
+                    st.session_state.cancha_resuelta = True
+                    st.rerun()
     else:
-        st.info(f"Llevas {n} de {TOTAL} actividades. Puedes visitar cualquier tema pendiente.")
+        st.info(f"Llevas {n} de {TOTAL} actividades. Resuelve las paradas pendientes para abrir el reto de la cancha.")
     for n, t in enumerate(TEMAS, start=1):
         marca = "✅" if t["id"] in st.session_state.completados else "○"
         st.write(f"{marca} {n}. **{t['nombre']}**")
@@ -550,7 +573,7 @@ def vista_ayuda() -> None:
 4. Contesta la actividad y pulsa **Comprobar respuesta**.
 5. Si la respuesta no es adecuada, revisa la explicación y vuelve a intentar.
 6. Avanza al siguiente tema o regresa al mapa. La barra indica tu progreso.
-7. Cuando completes siete actividades, abre la **pantalla final**.
+7. Cuando completes siete actividades, abre el **reto de la cancha**.
 """)
     st.info("No hace falta crear cuenta. El progreso y las reflexiones solo permanecen en la sesión abierta; no se envían a una base de datos.")
     st.button("← Volver al mapa", on_click=navegar, args=("mapa",))

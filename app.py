@@ -380,6 +380,25 @@ st.html("""
   [data-testid="stRadio"] [role="radiogroup"] label {padding:.65rem .85rem;border:1px solid #c6cbbd;border-radius:.8rem;background:#fffdf7;min-height:44px;}
   [data-testid="stRadio"] label:has(input:checked) {border-color:#316653;background:#e7f2e6;box-shadow:inset 3px 0 #316653;}
   [data-testid="stRadio"] label:focus-within {outline:2px solid #316653;outline-offset:2px;}
+  [data-testid="stAppViewContainer"], [data-testid="stApp"] {
+    background-color:#fffbf2;
+    background-image:radial-gradient(ellipse at 2% 5%,#ccebe2 0,transparent 43%),
+      radial-gradient(ellipse at 99% 38%,#ffe5be 0,transparent 44%),
+      linear-gradient(160deg,#fff9ea 25%,#fffbf4 60%,#edf6ef);
+    background-attachment:fixed;
+  }
+  .block-container {background:#fffdf7;border-radius:0 0 26px 26px;
+    box-shadow:0 12px 48px #25493f12;border-inline:1px solid #d9dfcd;}
+  .block-container:before {content:"";display:block;height:7px;margin:0 0 1.25rem;border-radius:8px;
+    background:linear-gradient(90deg,#31998e 0 29%,#ef8e72 29% 51%,#f2cc65 51% 72%,#a8ce9d 72% 100%);}
+  .block-container h1 {color:#174c44;letter-spacing:-.035em;line-height:1.12;}
+  .block-container h2 {color:#28534d;}
+  [data-testid="stProgress"] [role="progressbar"] > div {background-color:#26786c;}
+  .block-container .stButton button[kind="primary"] {background:#21675f;color:white;
+    border:1px solid #18564f;border-radius:12px;box-shadow:0 3px 0 #123e37;}
+  .block-container .stButton button[kind="primary"]:hover {background:#174f48;}
+  .serie {box-shadow:0 5px 0 #eeb79a;}
+  @media(max-width:600px){.block-container {border:0;}.block-container:before{height:5px;}}
   .serie, .ilustracion {display:block;width:100%;height:auto;border-radius:16px;}
   .serie {margin-bottom:.4rem;}
   .intro {font-size:1.12rem;max-width:43rem;line-height:1.65;}

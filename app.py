@@ -594,10 +594,11 @@ def vista_final() -> None:
     st.title("Tu recorrido de derechos")
     n = len(st.session_state.completados)
     if n == TOTAL:
-        st.subheader("Reto final · La cancha del barrio")
+        st.subheader("🏀 Reto final · La cancha del barrio")
+        imagen("cancha.webp", "Jóvenes del barrio leen un aviso junto al portón de la cancha de baloncesto.", "serie")
         st.write("El municipio anuncia que va a cerrar la cancha donde juegas con tus panas. Nadie ha explicado por qué. ¿Cómo averiguarías qué pasó y harías que escuchen al barrio?")
         if st.session_state.get("cancha_resuelta"):
-            st.success("¡Resolviste el reto! Pedir los documentos te ayuda a entender la decisión. Reunirte con tus vecinos les permite llevar una propuesta al municipio.")
+            st.success("🏀 🙌 ¡Resolviste el reto! Pedir los documentos te ayuda a entender la decisión. Reunirte con tus vecinos les permite llevar una propuesta al municipio.")
         else:
             with st.form("reto_cancha"):
                 derechos = st.multiselect("Escoge los dos derechos que usarías para investigar y participar.",
@@ -606,7 +607,7 @@ def vista_final() -> None:
                             "Pedir los documentos del cierre y convocar una reunión para preparar una propuesta.",
                             "Esperar a que el municipio publique su decisión final."]
                 accion = st.radio("¿Cuál sería tu primer plan?", acciones, index=None)
-                enviar = st.form_submit_button("Comprobar mi plan")
+                enviar = st.form_submit_button("Comprobar mi plan", icon=":material/groups:")
             if enviar:
                 esperados = {POR_ID[k]["nombre"] for k in ("informacion", "participacion")}
                 if len(derechos) < 2 or accion is None:

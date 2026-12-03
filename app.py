@@ -484,9 +484,13 @@ def ilustracion_parada(i: int, estado: str) -> str:
     from PIL import Image, ImageDraw
 
     centros = [(180,110),(500,108),(780,114),(180,315),(500,316),(780,318),(483,536)]
-    x, y = centros[i]
-    with Image.open(BASE / "images/mapa-comunidad.webp") as mapa:
-        escena = mapa.crop((x-170, y-108, x+170, y+90)).resize((680,396), Image.Resampling.LANCZOS)
+    if i == TOTAL:
+        with Image.open(BASE / "images/cancha.webp") as cancha:
+            escena = cancha.convert("RGB")
+    else:
+        x, y = centros[i]
+        with Image.open(BASE / "images/mapa-comunidad.webp") as mapa:
+            escena = mapa.crop((x-170, y-108, x+170, y+90)).resize((680,396), Image.Resampling.LANCZOS)
     dibujo = ImageDraw.Draw(escena)
     if estado == "revisar":
         # La barrera representa el obstáculo del caso.
@@ -509,12 +513,13 @@ def ilustracion_parada(i: int, estado: str) -> str:
 
 
 def escena_del_barrio(i: int, estado: str, texto: str) -> None:
-    lugar = MAPA[i][0]
+    lugar = "Cancha del barrio" if i == TOTAL else MAPA[i][0]
+    parada = "Reto final" if i == TOTAL else f"Parada {i+1}"
     etiqueta = {"inicio":"Estás aquí", "revisar":"Hay una barrera", "resuelta":"La comunidad avanza"}[estado]
     detalle = {"inicio":"Vista del lugar en el mapa", "revisar":"Una valla bloquea el paso", "resuelta":"Vecinos reunidos bajo banderines"}[estado]
     arte = ilustracion_parada(i, estado)
     st.html(f'<section class="escena-barrio {estado}"><img src="data:image/webp;base64,{arte}" alt="{detalle}: {lugar}">'
-            f'<div><small>{etiqueta} · Parada {i+1}</small><h3>{escape(lugar)}</h3><p>{escape(texto)}</p></div></section>')
+            f'<div><small>{etiqueta} · {parada}</small><h3>{escape(lugar)}</h3><p>{escape(texto)}</p></div></section>')
 
 
 def vista_derecho(tema_id: str) -> None:
@@ -595,8 +600,8 @@ def vista_final() -> None:
     n = len(st.session_state.completados)
     if n == TOTAL:
         st.subheader("🏀 Reto final · La cancha del barrio")
-        imagen("cancha.webp", "Jóvenes del barrio leen un aviso junto al portón de la cancha de baloncesto.", "serie")
-        st.write("El municipio anuncia que va a cerrar la cancha donde juegas con tus panas. Nadie ha explicado por qué. ¿Cómo averiguarías qué pasó y harías que escuchen al barrio?")
+        estado_cancha = "resuelta" if st.session_state.get("cancha_resuelta") else "inicio"
+        escena_del_barrio(TOTAL, estado_cancha, "El municipio anuncia que va a cerrar la cancha donde juegas con tus panas. Nadie ha explicado por qué. ¿Cómo averiguarías qué pasó y harías que escuchen al barrio?")
         if st.session_state.get("cancha_resuelta"):
             st.success("🏀 🙌 ¡Resolviste el reto! Pedir los documentos te ayuda a entender la decisión. Reunirte con tus vecinos les permite llevar una propuesta al municipio.")
         else:
@@ -613,9 +618,9 @@ def vista_final() -> None:
                 if len(derechos) < 2 or accion is None:
                     st.warning("Escoge dos derechos y un plan para probar tu respuesta.")
                 elif set(derechos) != esperados:
-                    st.info("Pista: uno te permite pedir documentos públicos. El otro te permite participar en decisiones del barrio. Puedes intentarlo otra vez.")
+                    escena_del_barrio(TOTAL, "revisar", "Pista: uno te permite pedir documentos públicos. El otro te permite participar en decisiones del barrio. Puedes intentarlo otra vez.")
                 elif accion != acciones[1]:
-                    st.info("Ya identificaste los derechos. Busca un plan que te ayude a verificar la razón del cierre y a presentar una propuesta.")
+                    escena_del_barrio(TOTAL, "revisar", "Ya identificaste los derechos. Busca un plan que te ayude a verificar la razón del cierre y a presentar una propuesta.")
                 else:
                     st.session_state.cancha_resuelta = True
                     st.rerun()

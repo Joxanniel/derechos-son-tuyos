@@ -364,6 +364,13 @@ estilos_mapa = "".join(
 st.html("""
 <style>
   .block-container {max-width:950px; padding-top:3.4rem; padding-bottom:3rem;}
+  .escena-barrio {display:grid;grid-template-columns:minmax(180px,42%) 1fr;align-items:center;background:#f4f0df;color:#173e38;border:2px solid #426658;border-radius:16px;overflow:hidden;}
+  .escena-barrio img {width:100%;display:block;}
+  .escena-barrio div {padding:1rem 1.25rem;}
+  .escena-barrio small {font-weight:700;color:#36594f;}
+  .escena-barrio h3 {margin:.35rem 0;padding:0;}
+  .escena-barrio p {margin:0;line-height:1.5;}
+  @media(max-width:600px){.escena-barrio{grid-template-columns:1fr;}.escena-barrio img{max-height:190px;object-fit:contain;background:#e9ead8;}}
   .serie, .ilustracion {display:block;width:100%;height:auto;border-radius:16px;}
   .serie {margin-bottom:.4rem;}
   .intro {font-size:1.12rem;max-width:43rem;line-height:1.65;}
@@ -434,30 +441,56 @@ def vista_mapa() -> None:
     pie()
 
 
+@st.cache_data
+def ilustracion_parada(i: int, estado: str) -> str:
+    from io import BytesIO
+    from PIL import Image, ImageDraw
+
+    centros = [(180,110),(500,108),(780,114),(180,315),(500,316),(780,318),(483,536)]
+    x, y = centros[i]
+    with Image.open(BASE / "images/mapa-comunidad.webp") as mapa:
+        escena = mapa.crop((x-170, y-108, x+170, y+90)).resize((680,396), Image.Resampling.LANCZOS)
+    dibujo = ImageDraw.Draw(escena)
+    if estado == "revisar":
+        # La barrera representa el obstáculo del caso.
+        for pie in (262, 411):
+            dibujo.rounded_rectangle((pie,270,pie+10,341),3,fill="#524c43")
+        dibujo.rounded_rectangle((247,270,437,304),5,fill="#ffdc86",outline="#59483b",width=4)
+        for inicio in range(256,405,35):
+            dibujo.polygon([(inicio,300),(inicio+15,274),(inicio+28,274),(inicio+14,300)],fill="#974928")
+    elif estado == "resuelta":
+        dibujo.line([(105,75),(218,98),(340,104),(466,98),(578,72)],fill="#344e42",width=4)
+        for j,(px,py) in enumerate([(135,82),(195,94),(255,99),(320,103),(385,102),(450,98),(515,87)]):
+            dibujo.polygon([(px,py),(px+24,py+3),(px+10,py+29)],fill=["#be5c4c","#e6ab36","#307c75"][j%3])
+        for px,py,ropa,piel in [(255,312,"#357874","#9d6547"),(299,323,"#a54d44","#684433"),(386,313,"#bc903b","#ac7657"),(432,322,"#475e81","#80503c")]:
+            dibujo.ellipse((px-13,py+25,px+13,py+31),fill="#b9b99d")
+            dibujo.rounded_rectangle((px-8,py+7,px+8,py+29),6,fill=ropa)
+            dibujo.ellipse((px-7,py-6,px+7,py+8),fill=piel)
+    salida = BytesIO()
+    escena.save(salida,format="WEBP",quality=88)
+    return b64encode(salida.getvalue()).decode("ascii")
+
+
+def escena_del_barrio(i: int, estado: str, texto: str) -> None:
+    lugar = MAPA[i][0]
+    etiqueta = {"inicio":"Estás aquí", "revisar":"Hay una barrera", "resuelta":"La comunidad avanza"}[estado]
+    detalle = {"inicio":"Vista del lugar en el mapa", "revisar":"Una valla bloquea el paso", "resuelta":"Vecinos reunidos bajo banderines"}[estado]
+    arte = ilustracion_parada(i, estado)
+    st.html(f'<section class="escena-barrio"><img src="data:image/webp;base64,{arte}" alt="{detalle}: {lugar}">'
+            f'<div><small>{etiqueta} · Parada {i+1}</small><h3>{escape(lugar)}</h3><p>{escape(texto)}</p></div></section>')
+
+
 def vista_derecho(tema_id: str) -> None:
     t = POR_ID[tema_id]
     i = IDS.index(tema_id)
-    st.button("← Volver al mapa", on_click=navegar, args=("mapa",))
+    st.button("← Volver al mapa", icon=":material/map:", on_click=navegar, args=("mapa",))
     progreso()
     with st.container(key="panel_tema"):
         st.caption(f"Parada {i+1} de {TOTAL} · {t['lugar']}")
         st.title(t["nombre"])
         st.html(f'<div class="tarjeta" style="background:{t["color"]}">{escape(t["resumen"])}</div>')
-    st.subheader("Tres ideas para recordar")
-    for idea in t["ideas"]:
-        st.markdown(f"- {idea}")
-    with st.expander("Video y guías oficiales"):
-        st.video(t["video"])
-        st.write(t["nota_video"])
-        st.caption("Activa CC en YouTube cuando el video ofrezca subtítulos. El resumen de esta parada recoge sus ideas principales.")
-        st.link_button("Abrir video en YouTube ↗", t["video"])
-        st.link_button("Guía educativa oficial (PDF) ↗", t["pdf"])
-        nombre_bn = f"EA-DERECHOS-{i+1:02d}-{MAPA[i][3]}-BW.pdf"
-        st.link_button("Versión para imprimir en blanco y negro (PDF) ↗",
-                       EA + "wp-content/uploads/" + nombre_bn)
-    st.subheader("Una situación cotidiana")
-    st.markdown(f'<div class="caso">{escape(t["caso"])}</div>', unsafe_allow_html=True)
-    st.subheader("Pregunta para pensar")
+    escena_del_barrio(i, "inicio", t["caso"])
+    st.subheader("¿Qué harías aquí?")
     st.write(t["pregunta"])
     opciones = t["opciones"]
     quiz_key = f"quiz_{tema_id}"
@@ -470,17 +503,29 @@ def vista_derecho(tema_id: str) -> None:
 
     seleccion = st.radio("Elige una respuesta", opciones, index=None, key=quiz_key,
                          on_change=st.session_state.respuestas.pop, args=(tema_id, None))
-    st.button("Comprobar respuesta", type="primary", key=f"comprobar_{tema_id}", on_click=comprobar)
+    st.button("Comprobar respuesta", icon=":material/task_alt:", type="primary", key=f"comprobar_{tema_id}", on_click=comprobar)
     if tema_id in st.session_state.respuestas:
         registrada = st.session_state.respuestas[tema_id]
         if registrada is None:
             st.warning("Selecciona una respuesta antes de comprobar.")
         elif registrada == seleccion == opciones[t["correcta"]]:
-            st.success("¡Correcto! " + t["feedback"])
+            escena_del_barrio(i, "resuelta", "¡Correcto! " + t["feedback"])
         elif registrada == seleccion:
-            st.error("Inténtalo otra vez. " + t["pista"])
+            escena_del_barrio(i, "revisar", "Inténtalo otra vez. " + t["pista"])
     if tema_id in st.session_state.completados:
         st.caption("✓ Actividad completada. Puedes volver a intentarla.")
+    st.subheader("Tres ideas para recordar")
+    for idea in t["ideas"]:
+        st.markdown(f"- {idea}")
+    with st.expander("Video y guías oficiales"):
+        st.video(t["video"])
+        st.write(t["nota_video"])
+        st.caption("Activa CC en YouTube cuando el video ofrezca subtítulos. El resumen de esta parada recoge sus ideas principales.")
+        st.link_button("Abrir video en YouTube ↗", t["video"])
+        st.link_button("Guía educativa oficial (PDF) ↗", t["pdf"])
+        nombre_bn = f"EA-DERECHOS-{i+1:02d}-{MAPA[i][3]}-BW.pdf"
+        st.link_button("Versión para imprimir en blanco y negro (PDF) ↗",
+                       EA + "wp-content/uploads/" + nombre_bn)
     with st.expander("Reflexión opcional (sin enviar datos personales)"):
         st.write(t["reflexion"])
         texto = st.text_area("Tu reflexión", max_chars=500,
@@ -495,15 +540,15 @@ def vista_derecho(tema_id: str) -> None:
     st.divider()
     c1, c2 = st.columns(2)
     with c1:
-        st.button("← Mapa", use_container_width=True, on_click=navegar, args=("mapa",),
+        st.button("← Mapa", icon=":material/map:", use_container_width=True, on_click=navegar, args=("mapa",),
                   key=f"atras_{tema_id}")
     with c2:
         if i < TOTAL - 1:
-            st.button("Próximo derecho →", use_container_width=True,
+            st.button("Próximo derecho →", icon=":material/directions_walk:", use_container_width=True,
                       on_click=navegar, args=("derecho", IDS[i + 1]),
                       key=f"proximo_{tema_id}")
         else:
-            st.button("Ver mi progreso →", use_container_width=True,
+            st.button("Ver mi progreso →", icon=":material/flag:", use_container_width=True,
                       on_click=navegar, args=("final",),
                       key="ir_final")
     pie()
@@ -556,7 +601,7 @@ def vista_final() -> None:
     st.code(enlace, language=None)
     c1, c2 = st.columns(2)
     with c1:
-        st.button("← Volver al mapa", use_container_width=True,
+        st.button("← Volver al mapa", icon=":material/map:", use_container_width=True,
                   on_click=navegar, args=("mapa",))
     with c2:
         st.button("Volver al inicio", use_container_width=True,
@@ -576,7 +621,7 @@ def vista_ayuda() -> None:
 7. Cuando completes siete actividades, abre el **reto de la cancha**.
 """)
     st.info("No hace falta crear cuenta. El progreso y las reflexiones solo permanecen en la sesión abierta; no se envían a una base de datos.")
-    st.button("← Volver al mapa", on_click=navegar, args=("mapa",))
+    st.button("← Volver al mapa", icon=":material/map:", on_click=navegar, args=("mapa",))
     pie()
 
 

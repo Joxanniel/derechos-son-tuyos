@@ -335,8 +335,8 @@ def navegar(vista: str, tema_id: str | None = None) -> None:
 
 def progreso() -> None:
     cantidad = len(set(st.session_state.completados))
-    st.caption(f"Progreso del recorrido: {cantidad} de {TOTAL} actividades completadas")
-    st.progress(cantidad / TOTAL)
+    st.html(f'<div class="avance"><strong>Preguntas completadas</strong><b>{cantidad} de {TOTAL}</b></div>'
+            f'<progress class="avance-barra" aria-label="Preguntas completadas" value="{cantidad}" max="{TOTAL}"></progress>')
 
 
 def imagen(nombre: str, alt: str, clase: str) -> None:
@@ -389,8 +389,14 @@ st.html("""
   }
   .block-container {background:#fffdf7;border-radius:0 0 26px 26px;
     box-shadow:0 12px 48px #25493f12;border-inline:1px solid #d9dfcd;}
-  .block-container:before {content:"";display:block;height:7px;margin:0 0 1.25rem;border-radius:8px;
-    background:linear-gradient(90deg,#31998e 0 29%,#ef8e72 29% 51%,#f2cc65 51% 72%,#a8ce9d 72% 100%);}
+  .avance {display:flex;justify-content:space-between;align-items:center;color:#213c36;font-size:.98rem;}
+  .avance b {color:#55266d;}
+  .avance-barra {appearance:none;display:block;width:100%;height:14px;border:1px solid #718078;border-radius:12px;overflow:hidden;background:#e2e7df;margin:.35rem 0 .6rem;}
+  .avance-barra::-webkit-progress-bar {background:#e2e7df;}
+  .avance-barra::-webkit-progress-value {background:#703898;}
+  .avance-barra::-moz-progress-bar {background:#703898;}
+  [data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p,
+  [data-testid="stHeader"] button {color:#34483f!important;}
   .block-container h1 {color:#174c44;letter-spacing:-.035em;line-height:1.12;}
   .block-container h2 {color:#28534d;}
   [data-testid="stProgress"] [role="progressbar"] > div {background-color:#26786c;}
@@ -398,7 +404,7 @@ st.html("""
     border:1px solid #18564f;border-radius:12px;box-shadow:0 3px 0 #123e37;}
   .block-container .stButton button[kind="primary"]:hover {background:#174f48;}
   .serie {box-shadow:0 5px 0 #eeb79a;}
-  @media(max-width:600px){.block-container {border:0;}.block-container:before{height:5px;}}
+  @media(max-width:600px){.block-container {border:0;}}
   .st-key-mapa_interactivo button::after,.sello-logro {display:inline-grid;place-items:center;background:#703898;color:white;border:2px solid white;border-radius:50%;font:900 23px/1 sans-serif;width:32px;height:32px;box-shadow:0 1px 3px #39214355;}
   .st-key-mapa_interactivo button::after {position:absolute;right:-6px;top:-19px;pointer-events:none;}
   .logro-barrio {display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-radius:14px;border:2px solid #8756a3;background:#f4eafa;color:#45235d;font-weight:700;}
@@ -449,7 +455,6 @@ def vista_inicio() -> None:
 
 def vista_mapa() -> None:
     st.title("Mapa de la comunidad")
-    progreso()
     st.write("Pulsa un lugar del mapa para explorar el derecho asociado.")
     completados = set(st.session_state.completados)
     with st.container(key="mapa_interactivo", gap=None):
@@ -516,7 +521,6 @@ def vista_derecho(tema_id: str) -> None:
     t = POR_ID[tema_id]
     i = IDS.index(tema_id)
     st.button("← Volver al mapa", icon=":material/map:", on_click=navegar, args=("mapa",))
-    progreso()
     with st.container(key="panel_tema"):
         st.caption(f"Parada {i+1} de {TOTAL} · {t['lugar']}")
         st.title(t["nombre"])
@@ -588,7 +592,6 @@ def vista_derecho(tema_id: str) -> None:
 
 def vista_final() -> None:
     st.title("Tu recorrido de derechos")
-    progreso()
     n = len(st.session_state.completados)
     if n == TOTAL:
         st.subheader("Reto final · La cancha del barrio")
@@ -700,6 +703,7 @@ def vista_acerca() -> None:
 # ---------------------------------------------------------------
 vista = st.query_params.get("vista", "inicio")
 tema_id = st.query_params.get("tema", "derechos")
+progreso()
 if vista == "inicio":
     vista_inicio()
 elif vista == "mapa":
